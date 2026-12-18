@@ -1,0 +1,497 @@
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local flySpeed = 60
+local MIN_SPEED, MAX_SPEED = 10, 300
+local FAST = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local SMOOTH = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+
+local COLORS = {
+	Background = Color3.fromRGB(16, 16, 22),
+	Card = Color3.fromRGB(26, 26, 36),
+	Title = Color3.fromRGB(20, 20, 28),
+	AccentA = Color3.fromRGB(0, 200, 255),
+	AccentB = Color3.fromRGB(140, 80, 255),
+	Off = Color3.fromRGB(48, 48, 62),
+	Text = Color3.fromRGB(240, 240, 248),
+	SubText = Color3.fromRGB(140, 140, 160),
+}
+
+local function corner(parent, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+	return c
+end
+
+local function gradient(parent, rotation)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(COLORS.AccentA, COLORS.AccentB)
+	g.Rotation = rotation or 0
+	g.Parent = parent
+	return g
+end
+
+local function text(parent, props)
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Font = props.Font or Enum.Font.GothamMedium
+	t.TextColor3 = props.Color or COLORS.Text
+	t.TextSize = props.TextSize or 14
+	t.Text = props.Text or ""
+	t.TextXAlignment = props.AlignX or Enum.TextXAlignment.Left
+	t.Size = props.Size or UDim2.new(1, 0, 1, 0)
+	t.Position = props.Position or UDim2.new()
+	t.Parent = parent
+	return t
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "FaylinHub"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.DisplayOrder = 999999
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local FULL_SIZE = UDim2.fromOffset(250, 186)
+local MINI_SIZE = UDim2.fromOffset(250, 42)
+
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Size = FULL_SIZE
+main.Position = UDim2.new(0.5, -125, 0.5, -93)
+main.BackgroundColor3 = COLORS.Background
+main.BorderSizePixel = 0
+main.ClipsDescendants = true
+main.Active = true
+main.Parent = screenGui
+corner(main, 14)
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Thickness = 1.5
+mainStroke.Color = Color3.new(1, 1, 1)
+mainStroke.Transparency = 0.2
+mainStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+mainStroke.Parent = main
+local strokeGradient = gradient(mainStroke, 45)
+
+local titleBar = Instance.new("Frame")
+titleBar.Name = "TitleBar"
+titleBar.Size = UDim2.new(1, 0, 0, 42)
+titleBar.BackgroundTransparency = 1
+titleBar.BorderSizePixel = 0
+titleBar.Active = true
+titleBar.Parent = main
+
+local dot = Instance.new("Frame")
+dot.Size = UDim2.fromOffset(10, 10)
+dot.Position = UDim2.new(0, 14, 0.5, -5)
+dot.BackgroundColor3 = Color3.new(1, 1, 1)
+dot.BorderSizePixel = 0
+dot.Parent = titleBar
+corner(dot, 5)
+gradient(dot, 45)
+
+local title = text(titleBar, {
+	Text = "FAYLIN HUB",
+	Font = Enum.Font.GothamBlack,
+	TextSize = 15,
+	Size = UDim2.new(1, -80, 1, 0),
+	Position = UDim2.fromOffset(32, 0),
+	Color = Color3.new(1, 1, 1),
+})
+gradient(title, 0)
+
+local divider = Instance.new("Frame")
+divider.Size = UDim2.new(1, -28, 0, 1)
+divider.Position = UDim2.new(0, 14, 1, -1)
+divider.BackgroundColor3 = Color3.new(1, 1, 1)
+divider.BackgroundTransparency = 0.6
+divider.BorderSizePixel = 0
+divider.Parent = titleBar
+gradient(divider, 0)
+
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.fromOffset(28, 28)
+minBtn.Position = UDim2.new(1, -38, 0.5, -14)
+minBtn.BackgroundColor3 = COLORS.Card
+minBtn.BorderSizePixel = 0
+minBtn.AutoButtonColor = false
+minBtn.Font = Enum.Font.GothamBold
+minBtn.Text = "–"
+minBtn.TextColor3 = COLORS.Text
+minBtn.TextSize = 16
+minBtn.Parent = titleBar
+corner(minBtn, 8)
+
+local content = Instance.new("Frame")
+content.Name = "Content"
+content.Size = UDim2.new(1, -24, 1, -54)
+content.Position = UDim2.fromOffset(12, 52)
+content.BackgroundTransparency = 1
+content.Parent = main
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 10)
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Parent = content
+
+local function card(height, order)
+	local c = Instance.new("Frame")
+	c.Size = UDim2.new(1, 0, 0, height)
+	c.BackgroundColor3 = COLORS.Card
+	c.BorderSizePixel = 0
+	c.LayoutOrder = order
+	c.Active = true
+	c.Parent = content
+	corner(c, 10)
+	return c
+end
+
+local flyCard = card(52, 1)
+
+text(flyCard, {
+	Text = "Fly",
+	Font = Enum.Font.GothamBold,
+	TextSize = 15,
+	Size = UDim2.new(1, -80, 0, 18),
+	Position = UDim2.fromOffset(14, 9),
+})
+
+local status = text(flyCard, {
+	Text = "Disabled",
+	TextSize = 12,
+	Color = COLORS.SubText,
+	Size = UDim2.new(1, -80, 0, 14),
+	Position = UDim2.fromOffset(14, 29),
+})
+
+local track = Instance.new("TextButton")
+track.Name = "Track"
+track.Size = UDim2.fromOffset(50, 26)
+track.Position = UDim2.new(1, -64, 0.5, -13)
+track.BackgroundColor3 = COLORS.Off
+track.BorderSizePixel = 0
+track.Text = ""
+track.AutoButtonColor = false
+track.Parent = flyCard
+corner(track, 13)
+
+local trackGradient = gradient(track, 0)
+trackGradient.Enabled = false
+
+local knob = Instance.new("Frame")
+knob.Name = "Knob"
+knob.Size = UDim2.fromOffset(20, 20)
+knob.Position = UDim2.new(0, 3, 0.5, -10)
+knob.BackgroundColor3 = Color3.new(1, 1, 1)
+knob.BorderSizePixel = 0
+knob.ZIndex = 2
+knob.Parent = track
+corner(knob, 10)
+
+local speedCard = card(62, 2)
+
+text(speedCard, {
+	Text = "Speed",
+	Font = Enum.Font.GothamBold,
+	TextSize = 15,
+	Size = UDim2.new(0.5, 0, 0, 18),
+	Position = UDim2.fromOffset(14, 10),
+})
+
+local valueLabel = text(speedCard, {
+	Text = tostring(flySpeed),
+	Font = Enum.Font.GothamBold,
+	TextSize = 14,
+	Color = COLORS.AccentA,
+	AlignX = Enum.TextXAlignment.Right,
+	Size = UDim2.new(0.5, -14, 0, 18),
+	Position = UDim2.new(0.5, 0, 0, 10),
+})
+
+local bar = Instance.new("TextButton")
+bar.Name = "SliderBar"
+bar.Size = UDim2.new(1, -28, 0, 8)
+bar.Position = UDim2.new(0, 14, 0, 40)
+bar.BackgroundColor3 = COLORS.Off
+bar.BorderSizePixel = 0
+bar.Text = ""
+bar.AutoButtonColor = false
+bar.Parent = speedCard
+corner(bar, 4)
+
+local fill = Instance.new("Frame")
+fill.Size = UDim2.new(0, 0, 1, 0)
+fill.BackgroundColor3 = Color3.new(1, 1, 1)
+fill.BorderSizePixel = 0
+fill.Parent = bar
+corner(fill, 4)
+gradient(fill, 0)
+
+local sliderKnob = Instance.new("Frame")
+sliderKnob.Size = UDim2.fromOffset(16, 16)
+sliderKnob.AnchorPoint = Vector2.new(0.5, 0.5)
+sliderKnob.Position = UDim2.new(0, 0, 0.5, 0)
+sliderKnob.BackgroundColor3 = Color3.new(1, 1, 1)
+sliderKnob.BorderSizePixel = 0
+sliderKnob.ZIndex = 2
+sliderKnob.Parent = bar
+corner(sliderKnob, 8)
+
+local knobStroke = Instance.new("UIStroke")
+knobStroke.Thickness = 2
+knobStroke.Color = COLORS.AccentA
+knobStroke.Parent = sliderKnob
+
+local sliderHit = Instance.new("TextButton")
+sliderHit.Name = "SliderHit"
+sliderHit.Size = UDim2.new(1, -8, 0, 34)
+sliderHit.Position = UDim2.new(0, 4, 0, 27)
+sliderHit.BackgroundTransparency = 1
+sliderHit.Text = ""
+sliderHit.AutoButtonColor = false
+sliderHit.ZIndex = 5
+sliderHit.Parent = speedCard
+
+local function setSpeed(value)
+	flySpeed = math.clamp(math.floor(value + 0.5), MIN_SPEED, MAX_SPEED)
+	valueLabel.Text = tostring(flySpeed)
+	local alpha = (flySpeed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED)
+	fill.Size = UDim2.new(alpha, 0, 1, 0)
+	sliderKnob.Position = UDim2.new(alpha, 0, 0.5, 0)
+end
+setSpeed(flySpeed)
+
+local sliding = false
+
+local function slideTo(x)
+	local alpha = math.clamp((x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+	setSpeed(MIN_SPEED + alpha * (MAX_SPEED - MIN_SPEED))
+end
+
+sliderHit.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+		sliding = true
+		slideTo(input.Position.X)
+		TweenService:Create(sliderKnob, FAST, { Size = UDim2.fromOffset(20, 20) }):Play()
+	end
+end)
+
+UIS.InputEnded:Connect(function(input)
+	if sliding and (input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch) then
+		sliding = false
+		TweenService:Create(sliderKnob, FAST, { Size = UDim2.fromOffset(16, 16) }):Play()
+	end
+end)
+
+local controls
+task.spawn(function()
+	local ok, module = pcall(function()
+		return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
+	end)
+	if ok and module then
+		controls = module:GetControls()
+	end
+end)
+
+local flying = false
+local flyConn, attachment, linearVelocity, alignOrientation
+local currentVelocity = Vector3.zero
+
+local function getMoveDirection()
+	local dir = Vector3.zero
+	local cf = camera.CFrame
+
+	if controls then
+		local move = controls:GetMoveVector()
+		dir += cf.RightVector * move.X
+		dir += cf.LookVector * -move.Z
+	else
+		if UIS:IsKeyDown(Enum.KeyCode.W) then dir += cf.LookVector end
+		if UIS:IsKeyDown(Enum.KeyCode.S) then dir -= cf.LookVector end
+		if UIS:IsKeyDown(Enum.KeyCode.D) then dir += cf.RightVector end
+		if UIS:IsKeyDown(Enum.KeyCode.A) then dir -= cf.RightVector end
+	end
+
+	if UIS:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.yAxis end
+	if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then dir -= Vector3.yAxis end
+
+	return dir.Magnitude > 0.05 and dir.Unit or Vector3.zero
+end
+
+local function stopFlight()
+	if flyConn then
+		flyConn:Disconnect()
+		flyConn = nil
+	end
+	if alignOrientation then
+		alignOrientation:Destroy()
+		alignOrientation = nil
+	end
+	if linearVelocity then
+		linearVelocity:Destroy()
+		linearVelocity = nil
+	end
+	if attachment then
+		attachment:Destroy()
+		attachment = nil
+	end
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if hum then
+		hum.PlatformStand = false
+		hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+	if hrp then
+		local look = hrp.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		if flat.Magnitude > 0.01 then
+			hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + flat)
+		end
+	end
+end
+
+local function startFlight()
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum then return false end
+
+	attachment = Instance.new("Attachment")
+	attachment.Parent = hrp
+
+	linearVelocity = Instance.new("LinearVelocity")
+	linearVelocity.Attachment0 = attachment
+	linearVelocity.ForceLimitsEnabled = false
+	linearVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
+	linearVelocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+	linearVelocity.VectorVelocity = Vector3.zero
+	linearVelocity.Parent = hrp
+
+	alignOrientation = Instance.new("AlignOrientation")
+	alignOrientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	alignOrientation.Attachment0 = attachment
+	alignOrientation.RigidityEnabled = false
+	alignOrientation.Responsiveness = 18
+	alignOrientation.MaxTorque = 1e7
+	alignOrientation.CFrame = hrp.CFrame.Rotation
+	alignOrientation.Parent = hrp
+
+	hum.PlatformStand = true
+	hrp.CFrame += Vector3.new(0, 2, 0)
+	currentVelocity = Vector3.zero
+
+	local animator = hum:FindFirstChildOfClass("Animator")
+	if animator then
+		for _, t in ipairs(animator:GetPlayingAnimationTracks()) do
+			t:Stop(0)
+		end
+	end
+
+	flyConn = RunService.RenderStepped:Connect(function(dt)
+		if not linearVelocity then return end
+
+		local moveDir = getMoveDirection()
+		local target = moveDir * flySpeed
+		currentVelocity = currentVelocity:Lerp(target, math.clamp(dt * 8, 0, 1))
+		linearVelocity.VectorVelocity = currentVelocity
+
+		alignOrientation.CFrame = camera.CFrame.Rotation
+	end)
+	return true
+end
+
+local function updateToggle(state)
+	trackGradient.Enabled = state
+	TweenService:Create(track, SMOOTH, {
+		BackgroundColor3 = state and Color3.new(1, 1, 1) or COLORS.Off,
+	}):Play()
+	TweenService:Create(knob, SMOOTH, {
+		Position = state and UDim2.new(1, -23, 0.5, -10) or UDim2.new(0, 3, 0.5, -10),
+	}):Play()
+	status.Text = state and "Flying" or "Disabled"
+	status.TextColor3 = state and COLORS.AccentA or COLORS.SubText
+end
+
+local function setFlying(state)
+	if state == flying then return end
+	if state then
+		if not startFlight() then return end
+	else
+		stopFlight()
+	end
+	flying = state
+	updateToggle(state)
+end
+
+track.Activated:Connect(function()
+	setFlying(not flying)
+end)
+
+player.CharacterAdded:Connect(function()
+	flying = false
+	stopFlight()
+	updateToggle(false)
+end)
+
+local minimized = false
+minBtn.Activated:Connect(function()
+	minimized = not minimized
+	minBtn.Text = minimized and "+" or "–"
+	TweenService:Create(main, SMOOTH, { Size = minimized and MINI_SIZE or FULL_SIZE }):Play()
+	TweenService:Create(divider, FAST, { BackgroundTransparency = minimized and 1 or 0.6 }):Play()
+end)
+
+minBtn.MouseEnter:Connect(function()
+	TweenService:Create(minBtn, FAST, { BackgroundColor3 = COLORS.Off }):Play()
+end)
+minBtn.MouseLeave:Connect(function()
+	TweenService:Create(minBtn, FAST, { BackgroundColor3 = COLORS.Card }):Play()
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	strokeGradient.Rotation = (strokeGradient.Rotation + dt * 60) % 360
+end)
+
+local dragging, dragStart, startPos
+
+titleBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = main.Position
+		input.Changed:Connect(function()
+			if dragging and input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement
+		or input.UserInputType == Enum.UserInputType.Touch then
+		if sliding then
+			slideTo(input.Position.X)
+		elseif dragging then
+			local delta = input.Position - dragStart
+			TweenService:Create(main, TweenInfo.new(0.08, Enum.EasingStyle.Linear), {
+				Position = UDim2.new(
+					startPos.X.Scale, startPos.X.Offset + delta.X,
+					startPos.Y.Scale, startPos.Y.Offset + delta.Y
+				),
+			}):Play()
+		end
+	end
+end)
